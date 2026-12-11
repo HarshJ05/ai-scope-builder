@@ -16,6 +16,7 @@ Tables
 
 from datetime import datetime
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy import URL, DateTime, Float, ForeignKey, Integer, String, Text, create_engine, select, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -142,7 +143,14 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 def init_db():
     """Creates all tables if they don't exist (CREATE TABLE IF NOT EXISTS)."""
-    Base.metadata.create_all(engine)
+    try:
+        Base.metadata.create_all(engine)
+    except OperationalError as e:
+        # Two visitors starting the app at the same moment can both try to create a table.
+        # The second one fails with "already exists": the tables are there, so carry on.
+        if "already exists" not in str(e):
+            raise
+        Base.metadata.create_all(engine)
 
 
 def get_or_create_client(db, name: str, industry: str) -> Client:
