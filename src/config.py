@@ -10,7 +10,17 @@ load_dotenv(ROOT / ".env")
 # Optional: reuse the Gemini key from a sibling review-rag project if it exists
 load_dotenv(ROOT.parent / "review-rag" / ".env")
 
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
+def _from_streamlit_secrets(name: str) -> str:
+    """On Streamlit Community Cloud, keys live in the app's Secrets, not in a .env file."""
+    try:
+        import streamlit as st
+
+        return str(st.secrets.get(name, ""))
+    except Exception:
+        return ""
+
+
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "") or _from_streamlit_secrets("GOOGLE_API_KEY")
 CHAT_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 
 # ---------------------------------------------------------------------------
